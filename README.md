@@ -2,7 +2,7 @@
 
 Predicting Airbnb listing prices across 10 international cities with machine learning regression models, comparing **Linear Regression**, **Random Forest** and **Gradient Boosting**, with feature importance, cross-validation and an ablation study.
 
-Developed as a term project for **SENG 410** (Department of Software Engineering, Ankara Yıldırım Beyazıt University).
+Developed as a term project for **SENG 410-Data Mining** (Department of Software Engineering, Ankara Yıldırım Beyazıt University).
 
 📄 **Full research report:** [docs/SENG410_Airbnb_Price_Prediction.pdf](docs/SENG410_Airbnb_Price_Prediction.pdf)
 
