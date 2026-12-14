@@ -1,0 +1,908 @@
+\documentclass[conference]{IEEEtran}
+
+\usepackage{cite}
+\usepackage{amsmath}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{url}
+\usepackage{float}
+\graphicspath{{../../figures/}}
+
+\begin{document}
+
+\title{Predicting Airbnb Listing Prices Using Machine Learning Regression Models: A Multi-City Comparative Study}
+
+\author{
+\IEEEauthorblockN{Azra Kuyucu}
+\IEEEauthorblockA{
+Department of Software Engineering\\
+Ankara Yıldırım Beyazıt University\\
+Ankara, Türkiye
+}
+}
+
+\maketitle
+
+\begin{abstract}
+Airbnb pricing is influenced by multiple interconnected factors including accommodation characteristics, host behavior, geographical location, and customer evaluation metrics. Accurately modeling these relationships remains an important challenge in data mining and predictive analytics due to the heterogeneous and non-linear nature of pricing behavior across different cities and listing types. 
+This study presents a regression-based framework for predicting Airbnb listing prices using structured listing-level data collected from a large-scale Airbnb dataset containing approximately 280,000 observations across multiple cities. A comprehensive preprocessing pipeline was applied including feature selection, missing value treatment, categorical encoding, and outlier removal to improve model robustness and prediction quality.
+Three regression approaches were evaluated and compared: Linear Regression, Random Forest Regression, and Gradient Boosting Regression. Model performance was assessed using Mean Absolute Error, Mean Squared Error, Root Mean Squared Error, and coefficient of determination. In addition to predictive evaluation, an ablation study was conducted to investigate the relative contribution of location-related and review-related variables.
+Experimental findings demonstrate that Random Forest achieved the highest predictive performance with an initial hold-out R-squared score of 0.682 and a cross-validation score of 0.634 $\pm$ 0.038. Results further reveal that location-based attributes constitute the dominant explanatory factor in Airbnb pricing, while review-related variables contribute comparatively less to predictive performance.
+\end{abstract}
+
+\begin{IEEEkeywords}
+Airbnb price prediction, regression analysis, data mining, machine learning, random forest, feature importance, ablation study
+\end{IEEEkeywords}
+
+\section{Introduction}
+The rapid growth of digital platforms has transformed the accommodation industry by enabling large-scale short-term rental markets. Among these platforms, Airbnb has become one of the most widely used services, connecting hosts and travelers through flexible and decentralized accommodation offerings. As the platform expands across different cities and market conditions, understanding the factors that determine listing prices becomes increasingly important for both hosts and customers.
+
+Pricing in Airbnb environments is complex because it depends on multiple interacting variables. Listing prices may be affected by accommodation characteristics such as room type and capacity, host-related attributes such as experience and portfolio size, customer evaluation metrics, and geographical factors. Unlike traditional hotel pricing, Airbnb prices often exhibit heterogeneous and non-linear behavior, making predictive modeling a suitable analytical approach.
+
+Price prediction is an important problem in data mining because it involves estimating a continuous numerical value from structured data. In this study, Airbnb price prediction is formulated as a regression task where the target variable is the listing price. Multiple regression models are applied to evaluate how accurately Airbnb prices can be predicted from listing-level features.
+
+This study compares three regression methods: Linear Regression, Random Forest Regression, and Gradient Boosting Regression. In addition to standard model comparison, feature importance analysis and ablation experiments are conducted to investigate the relative influence of location-based and review-based variables.
+
+The main contributions of this study are as follows:
+\begin{itemize}
+    \item A complete regression-based machine learning pipeline is developed for Airbnb price prediction.
+    \item Multiple regression models are compared using MAE, MSE, RMSE, and R-squared metrics.
+    \item Feature importance analysis is performed to identify the most influential predictors.
+    \item Ablation experiments are conducted to analyze the effect of location and review-related variables.
+    \item Cross-validation is used to obtain a more reliable performance estimate.
+\end{itemize}
+
+The remainder of this paper is organized as follows. Section II discusses related work. Section III describes the dataset and preprocessing steps. Section IV presents the proposed methodology. Section V reports experimental results and discussion. Finally, Section VI concludes the study.
+
+\section{Related Work}
+Airbnb price prediction has been studied widely because short-term rental prices are affected by many heterogeneous factors such as property characteristics, location, host attributes, and customer reviews. Previous studies show that machine learning methods are suitable for this problem because Airbnb pricing often contains non-linear relationships that are difficult to capture with simple statistical assumptions.
+
+Kalehbasti et al. proposed an Airbnb price prediction framework using machine learning, deep learning, and natural language processing techniques. Their study used rental characteristics, owner information, and customer reviews as predictors and evaluated different approaches ranging from linear models to tree-based and neural network models \cite{kalehbasti2019}. This work is relevant to the present study because it demonstrates that structured listing variables and review-related information can both contribute to price prediction.
+
+Recent studies also emphasize the effectiveness of ensemble-based models. Wang investigated Airbnb housing price prediction using Linear Regression, Random Forest, and XGBoost, and reported that Random Forest achieved stronger predictive performance than simpler regression methods \cite{wang2023}. Similarly, Gangarapu found that Random Forest Regressor produced the best results among several machine learning algorithms for Airbnb price prediction in European cities \cite{gangarapu2023}. These findings support the use of tree-based ensemble models in the present study.
+
+More advanced approaches have also been proposed. Kanakaris et al. introduced a graph neural network-based framework for Airbnb price prediction by representing listings as nodes and incorporating neighborhood relationships between similar nearby listings \cite{kanakaris2023}. Their work highlights the importance of spatial and contextual information in rental price estimation.
+
+Other studies have extended price prediction by incorporating additional data sources. Alharbi developed a sustainable Airbnb price prediction model using property specifications and additional explanatory variables \cite{alharbi2023}. Such studies indicate that prediction quality may improve when multiple feature groups are considered together.
+
+Although previous research achieved promising results, several studies focused either on a single geographic region or primarily emphasized predictive accuracy without analyzing how different feature groups contribute to model behavior. In contrast, the present study evaluates multiple regression approaches on a large-scale multi-city dataset and introduces additional interpretability analysis through feature importance evaluation and controlled ablation experiments.
+
+Experimental findings obtained in this work are consistent with prior literature reporting the superiority of ensemble-based approaches for Airbnb price prediction. Similar to Wang [3] and Gangarapu [4], Random Forest achieved the strongest predictive performance among evaluated models. However, unlike previous studies, the present work demonstrates through feature removal experiments that geographical variables have substantially greater predictive contribution than review-related attributes. These findings provide additional insight into the mechanisms driving Airbnb pricing behavior rather than focusing solely on prediction accuracy.
+
+\section{Dataset and Preprocessing}
+\subsection{Dataset Description}
+
+This study uses the Airbnb Listings and Reviews dataset obtained from Kaggle \cite{dataset}. The dataset contains structured listing-level information collected from Airbnb accommodations across multiple international cities.
+
+The original dataset contains approximately 280,000 observations and includes variables related to host characteristics, room information, booking conditions, customer evaluations, and pricing information.
+
+The dataset was selected according to project requirements because:
+
+\begin{itemize}
+\item It originates from a reliable public source.
+\item It contains recent and large-scale observations.
+\item It is suitable for regression analysis.
+\item It supports meaningful experimental evaluation.
+\end{itemize}
+
+The target variable selected for prediction is:
+
+\begin{center}
+Price
+\end{center}
+
+Only listing-level structured variables were used in this study.
+
+\begin{table}[H]
+\caption{Variables Used in Modeling}
+\centering
+\begin{tabular}{p{2cm} p{5cm}}
+\toprule
+Category & Variables\\
+\midrule
+Target & price\\
+
+Accommodation &
+room\_type,
+property\_type,
+accommodates,
+bedrooms\\
+
+Booking &
+minimum\_nights,
+maximum\_nights,
+instant\_bookable\\
+
+Host &
+host\_is\_superhost,
+host\_total\_listings\_count\\
+
+Reviews &
+review\_scores\_rating,
+review\_scores\_accuracy,
+review\_scores\_cleanliness,
+review\_scores\_location,
+review\_scores\_value\\
+
+Location &
+city\\
+
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Data Preprocessing}
+
+Several preprocessing operations were applied before model training.
+
+First, feature selection was performed to retain variables expected to influence pricing behavior.
+
+Second, missing values were handled using median imputation for numerical variables.
+
+Third, outlier removal was applied to the target variable. Listings with:
+
+\[
+20 < price < 3000
+\]
+
+were retained.
+
+Fourth, binary variables were encoded into numerical format.
+
+Fifth, categorical variables were transformed using one-hot encoding.
+
+Additionally, dimensionality reduction was applied to the property\_type attribute. The ten most frequent property categories were retained while less frequent categories were grouped into a single category labeled as “Other”. This transformation reduced sparsity and improved model generalization.
+
+After preprocessing:
+
+\begin{itemize}
+\item Final observations: 270,129
+\item Final feature count: 35
+\item Target variable: Price
+The complete preprocessing and experimental pipeline was implemented in Python 3.11 using pandas for data processing, NumPy for numerical computation, scikit-learn for machine learning modeling, and Matplotlib for visualization.
+\end{itemize}
+
+\begin{table}[H]
+\caption{Preprocessing Pipeline}
+\centering
+
+\begin{tabular}{ll}
+
+\toprule
+Step & Operation\\
+\midrule
+
+1 & Feature Selection\\
+2 & Missing Value Imputation\\
+3 & Outlier Removal\\
+4 & Binary Encoding\\
+5 & One-Hot Encoding\\
+6 & Train-Test Split\\
+7 & Feature Scaling\\
+
+\bottomrule
+
+\end{tabular}
+
+\end{table}
+
+\subsection{Exploratory Data Analysis}
+
+Exploratory analysis was conducted before model development.
+
+The distribution of listing prices indicated strong positive skewness even after outlier removal.
+
+Correlation analysis showed moderate relationships between accommodation variables and price, while review variables demonstrated weaker direct associations.
+
+The exploratory findings motivated the use of non-linear regression approaches.
+\begin{figure}[H]
+
+\centering
+
+\includegraphics[
+width=0.48\textwidth
+]{price_distribution.png}
+
+\caption{
+Distribution of Airbnb Listing Prices
+}
+
+\label{fig:price_distribution}
+
+\end{figure}
+
+\begin{figure}[H]
+
+\centering
+
+\includegraphics[
+width=0.48\textwidth
+]{correlation_matrix.png}
+
+\caption{
+Correlation Matrix of Selected Features
+}
+
+\label{fig:correlation}
+
+\end{figure}
+
+\section{Proposed Methodology}
+Implementation Environment:
+Python 3.11,
+Pandas,
+NumPy,
+Scikit-learn,
+Matplotlib,
+Google Colab / Local Environment.
+\subsection{Problem Definition}
+
+The objective of this study is to predict Airbnb listing prices using supervised machine learning regression models.
+
+Formally, given a feature vector:
+
+\[
+X=(x_1,x_2,...,x_n)
+\]
+
+the goal is to estimate:
+
+\[
+y=f(X)
+\]
+
+where \(y\) represents listing price.
+
+Price prediction is formulated as a regression task because the target variable is continuous.
+
+\subsection{Experimental Setup}
+
+The processed dataset was divided into training and testing subsets.
+
+The following configuration was applied:
+
+\begin{itemize}
+
+\item Training ratio: 80\%
+
+\item Testing ratio: 20\%
+
+\item Random seed: 42
+
+\item Feature scaling:
+StandardScaler (where applicable)
+
+\item Cross-validation:
+5-Fold
+
+\end{itemize}
+
+\begin{table}[H]
+
+\caption{Experimental Configuration}
+
+\centering
+
+\begin{tabular}{ll}
+
+\toprule
+
+Parameter & Value
+
+\\
+
+\midrule
+
+Dataset Size &
+270,129
+
+\\
+
+Train Split &
+80\%
+
+\\
+
+Test Split &
+20\%
+
+\\
+
+Cross Validation &
+5-Fold
+
+\\
+
+Random State &
+42
+
+\\
+
+\bottomrule
+
+\end{tabular}
+
+\end{table}
+
+\subsection{Regression Models}
+
+Three regression algorithms were implemented.
+
+\subsubsection{Linear Regression}
+
+Linear Regression was used as the baseline model.
+
+The model assumes a linear relationship between predictors and target values.
+
+\[
+y=\beta_0+\beta_1x_1+\dots+\beta_nx_n+\epsilon
+\]
+
+\subsubsection{Random Forest Regression}
+
+Random Forest is an ensemble learning method based on multiple decision trees.
+
+The final prediction is generated by averaging tree outputs.
+
+The following parameters were used:
+
+\begin{itemize}
+
+\item n\_estimators = 150
+
+\item max\_depth = 20
+
+\item random\_state = 42
+
+\item n\_jobs = -1
+
+\end{itemize}
+
+\subsubsection{Gradient Boosting Regression}
+
+Gradient Boosting builds multiple weak learners sequentially.
+
+Parameters:
+
+\begin{itemize}
+
+\item n\_estimators = 200
+
+\item learning\_rate = 0.05
+
+\item max\_depth = 5
+
+\item random\_state = 42
+
+\end{itemize}
+
+\begin{table}[H]
+
+\caption{Regression Model Parameters}
+
+\centering
+
+\begin{tabular}{lll}
+
+\toprule
+
+Model &
+Parameter &
+Value
+
+\\
+
+\midrule
+
+Linear Regression &
+Default &
+--
+
+\\
+
+Random Forest &
+Trees &
+150
+
+\\
+
+Random Forest &
+Depth &
+20
+
+\\
+
+Gradient Boosting &
+Trees &
+200
+
+\\
+
+Gradient Boosting &
+Learning Rate &
+0.05
+
+\\
+
+Gradient Boosting &
+Depth &
+5
+
+\\
+
+\bottomrule
+
+\end{tabular}
+
+\end{table}
+
+\subsection{Evaluation Metrics}
+
+Model performance was evaluated using multiple metrics.
+
+Mean Absolute Error:
+
+\[
+MAE=
+\frac{1}{n}
+\sum
+|y-\hat y|
+\]
+
+Mean Squared Error:
+
+\[
+MSE=
+\frac{1}{n}
+\sum
+(y-\hat y)^2
+\]
+
+Root Mean Squared Error:
+
+\[
+RMSE=
+\sqrt{MSE}
+\]
+
+Coefficient of Determination:
+
+\[
+R^2=
+1-
+\frac{
+\sum
+(y-\hat y)^2
+}{
+\sum
+(y-\bar y)^2
+}
+\]
+
+Multiple metrics were selected to obtain a balanced evaluation of prediction quality.
+
+\section{Experimental Results and Discussion}
+\subsection{Model Performance Comparison}
+
+Three regression models were evaluated using multiple performance metrics.
+
+Table~\ref{tab:results} presents comparative results.
+
+\begin{table}[H]
+
+\caption{Comparative Model Performance}
+
+\label{tab:results}
+
+\centering
+
+\begin{tabular}{lcccc}
+
+\toprule
+
+Model &
+MAE &
+MSE &
+RMSE &
+$R^2$
+
+\\
+
+\midrule
+
+Linear Regression &
+187.32 &
+104368 &
+323.06 &
+0.569
+
+\\
+
+Random Forest &
+143.81 &
+77005 &
+277.50 &
+0.682
+
+\\
+
+Gradient Boosting &
+163.24 &
+93812 &
+306.29 &
+0.612
+
+\\
+
+\bottomrule
+
+\end{tabular}
+
+\end{table}
+
+Random Forest achieved the strongest overall performance across all evaluation metrics. Compared with Linear Regression and Gradient Boosting, Random Forest generated lower prediction error and higher explanatory power. These findings are consistent with previous literature reporting superior predictive capability of ensemble-based models for Airbnb price prediction tasks.
+
+These findings indicate that Airbnb pricing behavior contains non-linear relationships that are better captured by ensemble-based approaches.
+\begin{figure}[H]
+
+\centering
+
+\includegraphics[
+width=0.48\textwidth
+]{model_comparison.png}
+
+\caption{
+Comparison of regression model performance using R-squared score
+}
+
+\label{fig:model}
+
+\end{figure}
+
+\subsection{Cross-Validation Analysis}
+
+To improve reliability, 5-fold cross-validation was performed using the best-performing model.
+
+The obtained scores were:
+
+\[
+[0.663,\,
+0.639,\,
+0.559,\,
+0.653,\,
+0.657]
+\]
+
+Mean score:
+
+\[
+0.634
+\]
+
+Standard deviation:
+
+\[
+0.038
+\]
+
+\begin{table}[H]
+
+\caption{Cross Validation Results}
+
+\centering
+
+\begin{tabular}{lc}
+
+\toprule
+
+Metric &
+Value
+
+\\
+
+\midrule
+
+Mean R² &
+0.634
+
+\\
+
+Standard Deviation &
+0.038
+
+\\
+
+\bottomrule
+
+\end{tabular}
+
+\end{table}
+
+The relatively low variance across folds indicates stable predictive behavior.
+\begin{figure}[H]
+
+\centering
+
+\includegraphics[
+width=0.48\textwidth
+]{actual_vs_predicted.png}
+
+\caption{
+Actual versus predicted Airbnb prices using Random Forest(alpha transparency applied)
+}
+
+\label{fig:prediction}
+
+\end{figure}
+
+\subsection{Feature Importance Analysis}
+
+Feature importance analysis was conducted using Random Forest.
+
+The ten most influential variables were:
+
+\begin{itemize}
+
+\item city\_Cape Town
+
+\item bedrooms
+
+\item city\_Mexico City
+
+\item city\_Rio de Janeiro
+
+\item city\_Sydney
+
+\item host\_total\_listings\_count
+
+\item accommodates
+
+\item city\_Rome
+
+\item city\_Paris
+
+\item city\_New York
+
+\end{itemize}
+
+\begin{table}[H]
+
+\caption{Top Feature Importances}
+
+\centering
+
+\begin{tabular}{lc}
+
+\toprule
+
+Feature &
+Importance
+
+\\
+
+\midrule
+
+city\_Cape Town &
+0.161
+
+\\
+
+bedrooms &
+0.110
+
+\\
+
+city\_Mexico City &
+0.089
+
+\\
+
+city\_Rio de Janeiro &
+0.065
+
+\\
+
+city\_Sydney &
+0.061
+
+\\
+
+host\_total\_listings\_count &
+0.056
+
+\\
+
+accommodates &
+0.053
+
+\\
+
+city\_Rome &
+0.052
+
+\\
+
+city\_Paris &
+0.045
+
+\\
+
+city\_New York &
+0.038
+
+\\
+
+\bottomrule
+
+\end{tabular}
+
+\end{table}
+
+The results suggest that geographical location is the strongest pricing determinant. Accommodation characteristics such as bedroom count and capacity also contribute substantially.
+\begin{figure}[H]
+
+\centering
+
+\includegraphics[
+width=0.48\textwidth
+]{feature_importance.png}
+
+\caption{
+Top 10 most influential variables in Random Forest
+}
+
+\label{fig:importance}
+
+\end{figure}
+
+\subsection{Ablation Study}
+
+To investigate feature contribution, controlled feature removal experiments were conducted.
+
+Two experiments were performed:
+
+\begin{itemize}
+
+\item Removal of location variables
+
+\item Removal of review variables
+
+\end{itemize}
+
+Observed results:
+
+\begin{table}[H]
+
+\caption{Effect of Feature Removal}
+
+\centering
+
+\begin{tabular}{lc}
+
+\toprule
+
+Configuration &
+$R^2$
+
+\\
+
+\midrule
+
+Full Model &
+0.682
+
+\\
+
+Without Location &
+0.251
+
+\\
+
+Without Reviews &
+0.674
+
+\\
+
+\bottomrule
+
+\end{tabular}
+
+\end{table}
+\begin{figure}[H]
+
+\centering
+
+\includegraphics[
+width=0.48\textwidth
+]{ablation_study.png}
+
+\caption{
+Effect of removing location and review variables
+}
+
+\label{fig:ablation}
+
+\end{figure}
+
+Removing location variables caused a substantial reduction in predictive performance.
+
+In contrast, removing review-related variables produced only a minor decrease.
+
+These findings indicate that geographical information dominates Airbnb pricing behavior.
+
+\subsection{Discussion}
+
+The experiments demonstrate that Random Forest consistently outperformed alternative regression methods.
+
+The observed results align with previous studies reporting the effectiveness of ensemble models for Airbnb price prediction.
+
+Furthermore, feature contribution analysis revealed that pricing decisions depend more strongly on location and accommodation characteristics than customer evaluation variables.
+
+This study also contributes interpretability through ablation analysis rather than focusing solely on predictive accuracy.
+
+Although Random Forest demonstrated superior predictive performance, the obtained R-squared score suggests that additional contextual information may further improve predictive capability. Variables such as temporal effects, neighborhood-level characteristics, and textual review information may explain remaining unexplained variance.
+
+\section{Conclusion}
+This study presented a regression-based machine learning framework for predicting Airbnb listing prices using a large-scale structured dataset containing approximately 280,000 listings collected from multiple cities.
+
+A complete data mining pipeline was developed including dataset selection, preprocessing, feature engineering, regression modeling, and experimental evaluation.
+
+Three regression models were implemented and compared: Linear Regression, Random Forest Regression, and Gradient Boosting Regression.
+
+Experimental results demonstrated that Random Forest achieved the strongest predictive performance with an initial hold-out R-squared score of 0.682. Cross-validation further produced an average R-squared value of 0.634 with relatively low variance, indicating stable model behavior.
+
+Feature importance analysis showed that location-related variables contributed most strongly to price prediction. Additional experiments revealed that removing location information caused substantial performance degradation, whereas review-related variables had comparatively limited influence.
+
+These findings suggest that Airbnb pricing behavior is largely determined by geographical context and accommodation characteristics rather than customer evaluation metrics alone.
+
+This work contributes not only predictive modeling but also interpretability through feature importance analysis and controlled feature removal experiments.
+
+Unlike conventional comparative regression studies, this work integrates feature importance analysis, ablation experiments, and cross-validation to provide stronger interpretability and a deeper understanding of Airbnb pricing behavior.
+
+Future work may extend this study through temporal modeling, geospatial feature engineering, neighborhood-aware prediction, advanced ensemble methods such as XGBoost, and integration of textual review analysis using natural language processing.
+
+\begin{thebibliography}{00}
+
+\bibitem{dataset}
+T. BHM,
+``Airbnb Listings \& Reviews,''
+Kaggle Dataset,
+Available:
+\url{https://www.kaggle.com/datasets/toufikbhm/airbnb-listings-and-reviews},
+Accessed: May 2026.
+
+\bibitem{kalehbasti2019}
+P. R. Kalehbasti, L. Nikolenko, and H. Rezaei, ``Airbnb Price Prediction Using Machine Learning and Sentiment Analysis,'' arXiv preprint arXiv:1907.12665, 2019.
+
+\bibitem{wang2023}
+Q. Wang, ``Machine Learning-Based Study on Airbnb Housing Price Prediction,'' in Proceedings of the 2023 International Conference on Machine Learning and Applications, 2023.
+
+\bibitem{gangarapu2023}
+S. Gangarapu, ``Predicting Airbnb Prices in European Cities Using Machine Learning,'' Master's thesis, 2023.
+
+\bibitem{kanakaris2023}
+N. Kanakaris, D. Karacapilidis, and P. Kourouthanassis, ``Predicting prices of Airbnb listings via graph neural networks,'' Procedia Computer Science, vol. 219, pp. 342--349, 2023.
+
+\bibitem{alharbi2023}
+Z. H. Alharbi, ``A Sustainable Price Prediction Model for Airbnb Listings Using Machine Learning,'' Sustainability, vol. 15, no. 17, 2023.
+
+\bibitem{sklearn}
+Scikit-learn Developers,
+``Scikit-learn: Machine Learning in Python,'' Available:
+https://scikit-learn.org
+
+\bibitem{pandas}
+Pandas Development Team,
+``Pandas Documentation,'' Available:
+https://pandas.pydata.org
+
+\bibitem{numpy}
+NumPy Developers,
+``NumPy Documentation,'' Available:
+https://numpy.org
+
+
+\end{thebibliography}
+
+\end{document}
