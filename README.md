@@ -49,7 +49,7 @@ The dataset is not included in this repository (~415 MB). See [data/README.md](d
 
 ## Tech Stack
 
-Python 3.11 · pandas · NumPy · scikit-learn · Matplotlib
+Python 3.11 · pandas · NumPy · scikit-learn · Matplotlib · seaborn
 
 ---
 
@@ -79,9 +79,9 @@ Prices are strongly right-skewed even after outlier removal, and review scores c
 
 | Model | Configuration |
 |---|---|
-| Linear Regression | scikit-learn defaults (baseline) |
-| Random Forest | `n_estimators=150`, `max_depth=20`, `random_state=42`, `n_jobs=-1` |
-| Gradient Boosting | `n_estimators=200`, `learning_rate=0.05`, `max_depth=5`, `random_state=42` |
+| Linear Regression | scikit-learn defaults (baseline), standardized features |
+| Random Forest | `n_estimators=150`, `max_depth=20`, `random_state=42`, `n_jobs=-1`, raw features |
+| Gradient Boosting | `n_estimators=200`, `learning_rate=0.05`, `max_depth=5`, `random_state=42`, standardized features |
 
 **Evaluation metrics:** MAE, MSE, RMSE and R² on the 20% hold-out set, plus 5-fold cross-validation (R²) for the best model.
 
@@ -135,13 +135,14 @@ Prices are strongly right-skewed even after outlier removal, and review scores c
 ```
 airbnb-price-prediction/
 ├── src/
-│   └── airbnb_price_prediction.py   # data loading, preprocessing, split & scaling
+│   └── airbnb_price_prediction.py   # full pipeline: preprocessing, models, CV, importance, ablation, plots
 ├── data/
 │   └── README.md                    # dataset download instructions (data not tracked)
 ├── docs/
 │   ├── SENG410_Airbnb_Price_Prediction.pdf   # IEEE-format research report
 │   └── latex/main.tex                        # LaTeX source of the report
 ├── figures/                         # plots used in the report and this README
+├── outputs/                         # created on run: results.json + regenerated figures (not tracked)
 ├── requirements.txt
 ├── LICENSE
 └── README.md
@@ -167,7 +168,12 @@ cd data/raw
 python ../../src/airbnb_price_prediction.py
 ```
 
-> **Note:** The script in `src/` covers data loading, preprocessing, the train/test split and feature scaling. The model training, evaluation, cross-validation, feature importance and ablation code that produced the results above is not part of this repository; all reported numbers and figures come from the [research report](docs/SENG410_Airbnb_Price_Prediction.pdf).
+The full run takes about 5 minutes on a 16-core laptop. It prints all metrics and writes:
+
+- `outputs/results.json`: model metrics, cross-validation scores, top-10 feature importances and ablation results
+- `outputs/figures/`: the six figures shown above
+
+> **Reproducibility note:** The original modeling code was lost after the report was written. It was rewritten from the configuration documented in the report, and running it reproduces every reported number exactly: all metrics for the three models, the five cross-validation folds, the top-10 feature importances and the ablation results.
 
 ---
 

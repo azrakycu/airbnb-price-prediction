@@ -152,3 +152,188 @@ scaler.transform(
 X_test
 )
 )
+
+
+# ---------------------------------------------------------------------------
+# Modeling, evaluation and analysis
+# (reconstructed from the configuration described in the research report)
+# ---------------------------------------------------------------------------
+
+import json
+import os
+
+import seaborn as sns
+
+OUTPUT_DIR = os.path.join(
+    os.path.dirname(os.path.abspath(__file__)), "..", "outputs"
+)
+FIG_DIR = os.path.join(OUTPUT_DIR, "figures")
+os.makedirs(FIG_DIR, exist_ok=True)
+
+results = {}
+
+
+def evaluate(model, X_tr, X_te, y_tr, y_te):
+    model.fit(X_tr, y_tr)
+    pred = model.predict(X_te)
+    mse = mean_squared_error(y_te, pred)
+    return pred, {
+        "MAE": round(mean_absolute_error(y_te, pred), 2),
+        "MSE": round(mse, 0),
+        "RMSE": round(np.sqrt(mse), 2),
+        "R2": round(r2_score(y_te, pred), 3),
+    }
+
+
+# --- Exploratory plots ------------------------------------------------------
+
+plt.figure(figsize=(8, 5))
+plt.hist(df_model["price"], bins=50)
+plt.title("Distribution of Airbnb Listing Prices")
+plt.xlabel("Price")
+plt.ylabel("Frequency")
+plt.savefig(os.path.join(FIG_DIR, "price_distribution.png"), dpi=200)
+plt.close()
+
+corr_cols = [
+    "price",
+    "accommodates",
+    "bedrooms",
+    "minimum_nights",
+    "maximum_nights",
+    "review_scores_rating",
+    "review_scores_value",
+]
+plt.figure(figsize=(10, 6))
+sns.heatmap(df_model[corr_cols].corr(), annot=True)
+plt.title("Correlation Matrix")
+plt.savefig(os.path.join(FIG_DIR, "correlation_matrix.png"), dpi=200)
+plt.close()
+
+
+# --- Model comparison -------------------------------------------------------
+
+models = {
+    "Linear Regression": LinearRegression(),
+    "Random Forest": RandomForestRegressor(
+        n_estimators=150, max_depth=20, random_state=42, n_jobs=-1
+    ),
+    "Gradient Boosting": GradientBoostingRegressor(
+        n_estimators=200, learning_rate=0.05, max_depth=5, random_state=42
+    ),
+}
+
+# Linear Regression and Gradient Boosting use the standardized features;
+# Random Forest uses the raw features (tree splits do not need scaling).
+model_inputs = {
+    "Linear Regression": (X_train_scaled, X_test_scaled),
+    "Random Forest": (X_train, X_test),
+    "Gradient Boosting": (X_train_scaled, X_test_scaled),
+}
+
+predictions = {}
+results["models"] = {}
+for name, model in models.items():
+    X_tr, X_te = model_inputs[name]
+    pred, metrics = evaluate(model, X_tr, X_te, y_train, y_test)
+    predictions[name] = pred
+    results["models"][name] = metrics
+    print(f"{name}: {metrics}")
+
+plt.figure(figsize=(7, 5))
+plt.bar(
+    ["Linear", "Random Forest", "Gradient Boosting"],
+    [m["R2"] for m in results["models"].values()],
+)
+plt.title("Model Comparison")
+plt.ylabel("R²")
+plt.savefig(os.path.join(FIG_DIR, "model_comparison.png"), dpi=200)
+plt.close()
+
+rf = models["Random Forest"]
+
+plt.figure(figsize=(8, 8))
+plt.scatter(y_test, predictions["Random Forest"], alpha=0.3)
+plt.plot([0, 3000], [0, 3000])
+plt.title("Random Forest: Actual vs Predicted")
+plt.xlabel("Actual Price")
+plt.ylabel("Predicted Price")
+plt.savefig(os.path.join(FIG_DIR, "actual_vs_predicted.png"), dpi=200)
+plt.close()
+
+
+# --- Cross-validation (best model) -----------------------------------------
+
+cv_scores = cross_val_score(
+    RandomForestRegressor(
+        n_estimators=150, max_depth=20, random_state=42, n_jobs=-1
+    ),
+    X,
+    y,
+    cv=5,
+    scoring="r2",
+)
+results["cross_validation"] = {
+    "scores": [round(s, 3) for s in cv_scores],
+    "mean": round(cv_scores.mean(), 3),
+    "std": round(cv_scores.std(), 3),
+}
+print("Cross-validation:", results["cross_validation"])
+
+
+# --- Feature importance -----------------------------------------------------
+
+importances = (
+    pd.Series(rf.feature_importances_, index=X.columns)
+    .sort_values(ascending=False)
+    .head(10)
+)
+results["feature_importance_top10"] = {
+    k: round(v, 3) for k, v in importances.items()
+}
+print("Top 10 features:\n", importances.round(3))
+
+plt.figure(figsize=(12, 5))
+plt.barh(importances.index[::-1], importances.values[::-1])
+plt.title("Top 10 Most Important Features")
+plt.xlabel("Importance")
+plt.tight_layout()
+plt.savefig(os.path.join(FIG_DIR, "feature_importance.png"), dpi=200)
+plt.close()
+
+
+# --- Ablation study ---------------------------------------------------------
+
+location_cols = [c for c in X.columns if c.startswith("city_")]
+review_cols = [c for c in X.columns if c.startswith("review_scores_")]
+
+ablation = {"Full Model": results["models"]["Random Forest"]["R2"]}
+for label, drop_cols in [
+    ("Without Location", location_cols),
+    ("Without Reviews", review_cols),
+]:
+    _, metrics = evaluate(
+        RandomForestRegressor(
+            n_estimators=150, max_depth=20, random_state=42, n_jobs=-1
+        ),
+        X_train.drop(columns=drop_cols),
+        X_test.drop(columns=drop_cols),
+        y_train,
+        y_test,
+    )
+    ablation[label] = metrics["R2"]
+results["ablation_r2"] = ablation
+print("Ablation:", ablation)
+
+plt.figure(figsize=(8, 5))
+plt.bar(["Full", "No Location", "No Reviews"], list(ablation.values()))
+plt.title("Effect of Feature Removal")
+plt.ylabel("R²")
+plt.savefig(os.path.join(FIG_DIR, "ablation_study.png"), dpi=200)
+plt.close()
+
+
+with open(os.path.join(OUTPUT_DIR, "results.json"), "w") as f:
+    json.dump(results, f, indent=2)
+
+print(f"Results and figures saved to {os.path.abspath(OUTPUT_DIR)}")
